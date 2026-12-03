@@ -204,10 +204,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex h-dvh overflow-hidden bg-slate-50">
       {/* Desktop Sidebar with smooth open/close transition */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
+        className={`hidden h-full shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
           desktopCollapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
@@ -236,8 +236,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -285,9 +285,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-          {children}
-        </main>
+        <div className="flex-1 overflow-y-auto overscroll-none">
+          <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
+            {children}
+          </main>
+        </div>
       </div>
 
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
