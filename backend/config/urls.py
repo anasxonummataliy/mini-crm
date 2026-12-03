@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/v1/tasks/", include("apps.tasks.urls")),
     path("api/v1/comments/", include("apps.tasks.comment_urls")),
     path("api/v1/dashboard/", include("apps.dashboard.urls")),
+    path("api/v1/ai/", include("apps.ai.urls")),
     # OpenAPI / Swagger / Redoc
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),

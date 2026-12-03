@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.clients",
     "apps.tasks",
     "apps.dashboard",
+    "apps.ai",
 ]
 
 MIDDLEWARE = [
@@ -178,3 +179,7 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
 }
+
+# Gemini AI
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
