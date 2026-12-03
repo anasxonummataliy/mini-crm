@@ -207,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-slate-50">
       {/* Desktop Sidebar with smooth open/close transition */}
       <aside
-        className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
+        className={`sticky top-0 hidden h-screen shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
           desktopCollapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
