@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GripVertical, Sparkles } from 'lucide-react';
+import { AnimatedChatbotMascot } from '@/components/ui/AnimatedChatbotMascot';
 
 interface FloatingAiRobotProps {
   hidden?: boolean;
@@ -15,8 +16,8 @@ interface Position {
 }
 
 const STORAGE_KEY = 'webtexno_ai_robot_pos';
-const BUTTON_SIZE = 60;
-const EDGE_PADDING = 12;
+const MASCOT_SIZE = 92;
+const EDGE_PADDING = 10;
 
 const FLOATING_DEMO_QUESTIONS = [
   'Hozirgi sahifa va sayt holatini tahlil qil',
@@ -26,8 +27,8 @@ const FLOATING_DEMO_QUESTIONS = [
 
 function clampPosition(x: number, y: number): Position {
   if (typeof window === 'undefined') return { x, y };
-  const maxX = Math.max(EDGE_PADDING, window.innerWidth - BUTTON_SIZE - EDGE_PADDING);
-  const maxY = Math.max(EDGE_PADDING, window.innerHeight - BUTTON_SIZE - EDGE_PADDING);
+  const maxX = Math.max(EDGE_PADDING, window.innerWidth - MASCOT_SIZE - EDGE_PADDING);
+  const maxY = Math.max(EDGE_PADDING, window.innerHeight - MASCOT_SIZE - EDGE_PADDING);
   return {
     x: Math.min(Math.max(EDGE_PADDING, x), maxX),
     y: Math.min(Math.max(EDGE_PADDING, y), maxY),
@@ -72,12 +73,12 @@ export function FloatingAiRobot({
           }
         }
       } catch {
-        // Fallback to bottom-right if stored value is invalid
+        // Fallback to bottom-right if stored position is invalid
       }
       setPos(
         clampPosition(
-          window.innerWidth - BUTTON_SIZE - 24,
-          window.innerHeight - BUTTON_SIZE - 24,
+          window.innerWidth - MASCOT_SIZE - 18,
+          window.innerHeight - MASCOT_SIZE - 18,
         ),
       );
     };
@@ -165,7 +166,7 @@ export function FloatingAiRobot({
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(finalPos));
         } catch {
-          // Ignore storage quota issues
+          // Ignore storage quota errors
         }
       } else {
         onOpenChat();
@@ -197,7 +198,7 @@ export function FloatingAiRobot({
       {menuOpen && !isDragging && (
         <div
           className={`animate-pop-in absolute z-40 w-64 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 ${
-            isLowerHalf ? 'bottom-full mb-3' : 'top-full mt-3'
+            isLowerHalf ? 'bottom-full mb-2' : 'top-full mt-2'
           } ${isRightHalf ? 'right-0' : 'left-0'}`}
         >
           <div className="mb-2 flex items-center justify-between px-1">
@@ -229,95 +230,20 @@ export function FloatingAiRobot({
         </div>
       )}
 
-      {/* Draggable Animated Mini Robot Button */}
+      {/* Free-floating Draggable Animated Lottie-style Chatbot Mascot */}
       <button
         type="button"
         onPointerDown={handlePointerDown}
         aria-label="Gemini AI robot yordamchini ochish yoki sudrab ko'chirish"
         title="Bosing: AI chat • Sudrang: joyini o'zgartirish"
-        className={`group relative flex h-[60px] w-[60px] touch-none select-none items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-xl shadow-indigo-600/35 ring-2 ring-white/80 transition-transform duration-150 dark:ring-slate-800 ${
-          isDragging
-            ? 'scale-105 cursor-grabbing shadow-2xl'
-            : 'animate-robot-bob cursor-grab hover:scale-105'
+        className={`group relative flex h-[92px] w-[92px] touch-none select-none items-center justify-center rounded-full bg-transparent transition-transform duration-150 focus:outline-none ${
+          isDragging ? 'scale-105 cursor-grabbing' : 'cursor-grab hover:scale-105'
         }`}
       >
-        <span
-          aria-hidden="true"
-          className="animate-orb-pulse pointer-events-none absolute -inset-1.5 rounded-3xl bg-indigo-500/25 blur-md"
+        <AnimatedChatbotMascot
+          className="h-[92px] w-[92px] drop-shadow-[0_12px_20px_rgba(79,70,229,0.28)]"
+          paused={isDragging}
         />
-
-        {/* Animated Robot Character SVG */}
-        <svg
-          viewBox="0 0 48 48"
-          className="relative h-10 w-10 drop-shadow-xs"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Antenna */}
-          <g className="animate-robot-wave">
-            <line
-              x1="24"
-              y1="6"
-              x2="24"
-              y2="12"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            <circle cx="24" cy="5.5" r="2.6" fill="#38BDF8" />
-          </g>
-
-          {/* Ears / side pods */}
-          <rect x="6.5" y="21" width="3.5" height="9" rx="1.75" fill="#C7D2FE" />
-          <rect x="38" y="21" width="3.5" height="9" rx="1.75" fill="#C7D2FE" />
-
-          {/* Robot Head */}
-          <rect
-            x="10"
-            y="12"
-            width="28"
-            height="24"
-            rx="8"
-            fill="white"
-            fillOpacity="0.96"
-          />
-
-          {/* Visor Screen */}
-          <rect x="13.5" y="16.5" width="21" height="12.5" rx="5" fill="#0F172A" />
-
-          {/* Animated Blinking Eyes */}
-          <rect
-            x="17.5"
-            y="20.5"
-            width="4"
-            height="5"
-            rx="2"
-            fill="#38BDF8"
-            className="animate-robot-blink"
-          />
-          <rect
-            x="26.5"
-            y="20.5"
-            width="4"
-            height="5"
-            rx="2"
-            fill="#38BDF8"
-            className="animate-robot-blink"
-          />
-
-          {/* Little friendly smile indicator */}
-          <path
-            d="M19.5 31.5C21 33 27 33 28.5 31.5"
-            stroke="#6366F1"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-        </svg>
-
-        {/* Online green status dot */}
-        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-xs dark:bg-slate-900">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-        </span>
       </button>
     </div>
   );

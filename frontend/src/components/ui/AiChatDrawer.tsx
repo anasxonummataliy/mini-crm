@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Bot, RotateCcw, Send, Sparkles, User as UserIcon, X } from 'lucide-react';
+import { AnimatedChatbotMascot } from '@/components/ui/AnimatedChatbotMascot';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { aiApi, type AiChatMessage, type AiPageContext } from '@/core/api/ai.api';
@@ -218,18 +219,17 @@ export function AiChatDrawer({
         <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col justify-center py-4">
-              <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/70 p-4 dark:border-indigo-900/40 dark:from-indigo-950/30 dark:via-slate-900 dark:to-violet-950/20">
-                <div className="mb-2 flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
-                  <Bot className="h-5 w-5" />
-                  <span className="text-sm font-semibold">
+              <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/70 p-4 dark:border-indigo-900/40 dark:from-indigo-950/30 dark:via-slate-900 dark:to-violet-950/20">
+                <AnimatedChatbotMascot className="h-16 w-16 shrink-0" />
+                <div>
+                  <div className="mb-1 text-sm font-semibold text-indigo-600 dark:text-indigo-400">
                     Assalomu alaykum{user ? `, ${user.first_name}` : ''}!
-                  </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    Men saytning joriy sahifasi va CRM ma&apos;lumotlaringizni tahlil
+                    qilib beraman. Quyidagi demo savollardan birini bosing:
+                  </p>
                 </div>
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  Men saytning joriy sahifasi va CRM ma&apos;lumotlaringizni tahlil
-                  qilib beraman. Quyidagi demo savollardan birini bosing — darhol
-                  tahlil qilaman:
-                </p>
               </div>
 
               <div className="mt-5">
