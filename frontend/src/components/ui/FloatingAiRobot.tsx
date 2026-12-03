@@ -4,19 +4,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GripVertical, Sparkles } from 'lucide-react';
 import { AnimatedChatbotMascot } from '@/components/ui/AnimatedChatbotMascot';
 
-interface FloatingAiRobotProps {
-  hidden?: boolean;
-  onOpenChat: () => void;
-  onQuickPrompt: (prompt: string) => void;
-}
-
-interface Position {
+export interface FloatingPosition {
   x: number;
   y: number;
 }
 
-const STORAGE_KEY = 'webtexno_ai_robot_pos';
-const MASCOT_SIZE = 92;
+export const AI_ROBOT_SIZE = 92;
 const EDGE_PADDING = 10;
 
 const FLOATING_DEMO_QUESTIONS = [
@@ -25,22 +18,31 @@ const FLOATING_DEMO_QUESTIONS = [
   'Bugungi shoshilinch ishlar rejasini tuz',
 ];
 
-function clampPosition(x: number, y: number): Position {
+export function clampRobotPosition(x: number, y: number): FloatingPosition {
   if (typeof window === 'undefined') return { x, y };
-  const maxX = Math.max(EDGE_PADDING, window.innerWidth - MASCOT_SIZE - EDGE_PADDING);
-  const maxY = Math.max(EDGE_PADDING, window.innerHeight - MASCOT_SIZE - EDGE_PADDING);
+  const maxX = Math.max(EDGE_PADDING, window.innerWidth - AI_ROBOT_SIZE - EDGE_PADDING);
+  const maxY = Math.max(EDGE_PADDING, window.innerHeight - AI_ROBOT_SIZE - EDGE_PADDING);
   return {
     x: Math.min(Math.max(EDGE_PADDING, x), maxX),
     y: Math.min(Math.max(EDGE_PADDING, y), maxY),
   };
 }
 
+interface FloatingAiRobotProps {
+  pos: FloatingPosition | null;
+  chatOpen: boolean;
+  onPosChange: (pos: FloatingPosition, commitStorage?: boolean) => void;
+  onToggleChat: () => void;
+  onQuickPrompt: (prompt: string) => void;
+}
+
 export function FloatingAiRobot({
-  hidden = false,
-  onOpenChat,
+  pos,
+  chatOpen,
+  onPosChange,
+  onToggleChat,
   onQuickPrompt,
 }: FloatingAiRobotProps) {
-  const [pos, setPos] = useState<Position | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -61,37 +63,6 @@ export function FloatingAiRobot({
     originY: 0,
   });
 
-  useEffect(() => {
-    const loadInitialPosition = () => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<Position>;
-          if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
-            setPos(clampPosition(parsed.x, parsed.y));
-            return;
-          }
-        }
-      } catch {
-        // Fallback to bottom-right if stored position is invalid
-      }
-      setPos(
-        clampPosition(
-          window.innerWidth - MASCOT_SIZE - 18,
-          window.innerHeight - MASCOT_SIZE - 18,
-        ),
-      );
-    };
-
-    loadInitialPosition();
-
-    const handleResize = () => {
-      setPos((prev) => (prev ? clampPosition(prev.x, prev.y) : prev));
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   const clearHoverTimer = useCallback(() => {
     if (hoverTimeoutRef.current !== null) {
       window.clearTimeout(hoverTimeoutRef.current);
@@ -99,8 +70,12 @@ export function FloatingAiRobot({
     }
   }, []);
 
+  useEffect(() => {
+    if (chatOpen) setMenuOpen(false);
+  }, [chatOpen]);
+
   const handleMouseEnter = () => {
-    if (isDragging) return;
+    if (isDragging || chatOpen) return;
     clearHoverTimer();
     setMenuOpen(true);
   };
@@ -142,8 +117,7 @@ export function FloatingAiRobot({
         setIsDragging(true);
       }
       if (state.moved) {
-        const nextPos = clampPosition(state.originX + dx, state.originY + dy);
-        setPos(nextPos);
+        onPosChange(clampRobotPosition(state.originX + dx, state.originY + dy), false);
       }
     };
 
@@ -161,15 +135,9 @@ export function FloatingAiRobot({
       setIsDragging(false);
 
       if (didMove) {
-        const finalPos = clampPosition(state.originX + dx, state.originY + dy);
-        setPos(finalPos);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(finalPos));
-        } catch {
-          // Ignore storage quota errors
-        }
+        onPosChange(clampRobotPosition(state.originX + dx, state.originY + dy), true);
       } else {
-        onOpenChat();
+        onToggleChat();
       }
     };
 
@@ -178,7 +146,7 @@ export function FloatingAiRobot({
     window.addEventListener('pointercancel', onPointerUp);
   };
 
-  if (!pos || hidden) return null;
+  if (!pos) return null;
 
   const isLowerHalf =
     typeof window !== 'undefined' ? pos.y > window.innerHeight * 0.5 : true;
@@ -192,12 +160,12 @@ export function FloatingAiRobot({
       }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="fixed left-0 top-0 z-40"
+      className="fixed left-0 top-0 z-50"
     >
-      {/* Edge-aware floating one-click demo prompts card */}
-      {menuOpen && !isDragging && (
+      {/* Edge-aware floating one-click demo prompts card when chat is minimized */}
+      {menuOpen && !isDragging && !chatOpen && (
         <div
-          className={`animate-pop-in absolute z-40 w-64 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 ${
+          className={`animate-pop-in absolute z-50 w-64 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 ${
             isLowerHalf ? 'bottom-full mb-2' : 'top-full mt-2'
           } ${isRightHalf ? 'right-0' : 'left-0'}`}
         >
@@ -234,8 +202,12 @@ export function FloatingAiRobot({
       <button
         type="button"
         onPointerDown={handlePointerDown}
-        aria-label="Gemini AI robot yordamchini ochish yoki sudrab ko'chirish"
-        title="Bosing: AI chat • Sudrang: joyini o'zgartirish"
+        aria-label={
+          chatOpen
+            ? 'AI chatni yopish yoki robotni sudrash'
+            : "Gemini AI robot yordamchini ochish yoki sudrab ko'chirish"
+        }
+        title="Bosing: chat • Sudrang: joyini o'zgartirish"
         className={`group relative flex h-[92px] w-[92px] touch-none select-none items-center justify-center rounded-full bg-transparent transition-transform duration-150 focus:outline-none ${
           isDragging ? 'scale-105 cursor-grabbing' : 'cursor-grab hover:scale-105'
         }`}

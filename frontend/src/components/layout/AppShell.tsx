@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -20,7 +20,12 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { AiChatDrawer } from '@/components/ui/AiChatDrawer';
 import { CommandPalette } from '@/components/ui/CommandPalette';
-import { FloatingAiRobot } from '@/components/ui/FloatingAiRobot';
+import {
+  AI_ROBOT_SIZE,
+  clampRobotPosition,
+  FloatingAiRobot,
+  type FloatingPosition,
+} from '@/components/ui/FloatingAiRobot';
 import { RoleBadge } from '@/components/ui/StatusBadge';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import type { UserRole } from '@/core/types/crm';
@@ -77,6 +82,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [pendingAiPrompt, setPendingAiPrompt] = useState<string | null>(null);
+  const [robotPos, setRobotPos] = useState<FloatingPosition | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('webtexno_ai_robot_pos');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<FloatingPosition>;
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          setRobotPos(clampRobotPosition(parsed.x, parsed.y));
+        } else {
+          setRobotPos(
+            clampRobotPosition(
+              window.innerWidth - AI_ROBOT_SIZE - 18,
+              window.innerHeight - AI_ROBOT_SIZE - 18,
+            ),
+          );
+        }
+      } else {
+        setRobotPos(
+          clampRobotPosition(
+            window.innerWidth - AI_ROBOT_SIZE - 18,
+            window.innerHeight - AI_ROBOT_SIZE - 18,
+          ),
+        );
+      }
+    } catch {
+      setRobotPos(
+        clampRobotPosition(
+          window.innerWidth - AI_ROBOT_SIZE - 18,
+          window.innerHeight - AI_ROBOT_SIZE - 18,
+        ),
+      );
+    }
+
+    const onResize = () => {
+      setRobotPos((prev) => (prev ? clampRobotPosition(prev.x, prev.y) : prev));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const handleRobotPosChange = useCallback(
+    (nextPos: FloatingPosition, commitStorage = false) => {
+      setRobotPos(nextPos);
+      if (commitStorage) {
+        try {
+          localStorage.setItem('webtexno_ai_robot_pos', JSON.stringify(nextPos));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+    },
+    [],
+  );
 
   const toggleDesktopSidebar = () => {
     setDesktopCollapsed((prev) => {
@@ -319,8 +378,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
       <FloatingAiRobot
-        hidden={aiOpen}
-        onOpenChat={() => setAiOpen(true)}
+        pos={robotPos}
+        chatOpen={aiOpen}
+        onPosChange={handleRobotPosChange}
+        onToggleChat={() => setAiOpen((prev) => !prev)}
         onQuickPrompt={(prompt) => {
           setPendingAiPrompt(prompt);
           setAiOpen(true);
@@ -328,6 +389,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <AiChatDrawer
         open={aiOpen}
+        robotPos={robotPos}
+        onRobotPosChange={handleRobotPosChange}
         onClose={() => setAiOpen(false)}
         pendingPrompt={pendingAiPrompt}
         onPendingPromptHandled={() => setPendingAiPrompt(null)}
