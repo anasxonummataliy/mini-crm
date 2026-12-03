@@ -103,22 +103,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col justify-between bg-slate-900 p-4 text-white">
       <div>
         <div
-          className={`mb-8 flex items-center ${
-            collapsed ? 'justify-center' : 'justify-between px-2'
+          className={`mb-8 flex items-center transition-all duration-300 ${
+            collapsed ? 'justify-center px-0' : 'justify-between px-2'
           }`}
         >
           <div className="flex items-center gap-2.5 overflow-hidden">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/30">
               <Sparkles className="h-5 w-5 text-white" />
             </div>
-            {!collapsed && (
-              <div className="whitespace-nowrap transition-opacity duration-200">
-                <div className="text-sm font-bold tracking-tight">WEBTEXNO</div>
-                <div className="text-[11px] font-medium text-slate-400">
-                  Mini CRM Platforma
-                </div>
+            <div
+              className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                collapsed
+                  ? 'max-w-0 -translate-x-2 opacity-0'
+                  : 'max-w-[160px] translate-x-0 opacity-100'
+              }`}
+            >
+              <div className="text-sm font-bold tracking-tight">WEBTEXNO</div>
+              <div className="text-[11px] font-medium text-slate-400">
+                Mini CRM Platforma
               </div>
-            )}
+            </div>
           </div>
           <button
             type="button"
@@ -151,7 +155,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                <span
+                  className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    collapsed
+                      ? 'max-w-0 opacity-0'
+                      : 'max-w-[160px] opacity-100'
+                  }`}
+                >
+                  {item.label}
+                </span>
               </Link>
             );
           })}
@@ -159,15 +171,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="border-t border-slate-800 pt-4">
-        {!collapsed && (
-          <div className="mb-3 rounded-xl bg-slate-800/70 p-3">
+        <div
+          className={`overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            collapsed ? 'mb-0 max-h-0 opacity-0' : 'mb-3 max-h-32 opacity-100'
+          }`}
+        >
+          <div className="rounded-xl bg-slate-800/70 p-3">
             <div className="truncate text-sm font-semibold text-white">
               {user.first_name} {user.last_name}
             </div>
             <div className="mb-2 truncate text-xs text-slate-400">{user.email}</div>
             <RoleBadge role={user.role} />
           </div>
-        )}
+        </div>
         <button
           type="button"
           onClick={() => void handleLogout()}
@@ -175,7 +191,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="btn-press flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-rose-600/15 hover:text-rose-300"
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>Chiqish</span>}
+          <span
+            className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
+              collapsed ? 'max-w-0 opacity-0' : 'max-w-[100px] opacity-100'
+            }`}
+          >
+            Chiqish
+          </span>
         </button>
       </div>
     </div>
@@ -183,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      {/* Desktop Sidebar with smooth collapse/expand */}
+      {/* Desktop Sidebar with smooth open/close transition */}
       <aside
         className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
           desktopCollapsed ? 'w-[76px]' : 'w-64'
@@ -228,9 +250,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleDesktopSidebar}
-              className="btn-press hidden rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:inline-flex"
-              aria-label={desktopCollapsed ? 'Menyuni kengaytirish' : "Menyuni yig'ish"}
-              title={desktopCollapsed ? 'Menyuni kengaytirish' : "Menyuni yig'ish"}
+              className="btn-press hidden rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:border-indigo-300 hover:bg-slate-50 hover:text-indigo-600 lg:inline-flex"
+              aria-label={desktopCollapsed ? 'Menyuni ochish' : 'Menyuni yopish'}
+              title={desktopCollapsed ? 'Menyuni ochish' : 'Menyuni yopish'}
             >
               {desktopCollapsed ? (
                 <PanelLeftOpen className="h-4 w-4" />
