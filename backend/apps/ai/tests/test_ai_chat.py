@@ -36,12 +36,16 @@ class TestAiChatEndpoint:
         api_client.force_authenticate(user=employee_user)
         res = api_client.post(
             reverse("ai-chat"),
-            {"messages": [{"role": "user", "content": "Holatim qanday?"}]},
+            {
+                "messages": [{"role": "user", "content": "Sayt holatini tahlil qil"}],
+                "page_context": {"path": "/tasks", "ui_snapshot": "Kanban ko'rinishi"},
+            },
             format="json",
         )
         assert res.status_code == status.HTTP_200_OK
         assert res.data["using_gemini"] is False
         assert "Jami topshiriqlar: 1 ta" in res.data["reply"]
+        assert "Topshiriqlar" in res.data["reply"]
 
     def test_ai_chat_calls_gemini_when_api_key_set(
         self, api_client, settings, admin_user

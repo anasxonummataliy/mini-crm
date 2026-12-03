@@ -5,6 +5,11 @@ export interface AiChatMessage {
   content: string;
 }
 
+export interface AiPageContext {
+  path?: string;
+  ui_snapshot?: string;
+}
+
 export interface AiChatResponse {
   reply: string;
   model: string;
@@ -12,10 +17,16 @@ export interface AiChatResponse {
 }
 
 export const aiApi = {
-  chat(messages: AiChatMessage[]): Promise<AiChatResponse> {
+  chat(
+    messages: AiChatMessage[],
+    pageContext?: AiPageContext,
+  ): Promise<AiChatResponse> {
     return httpRequest<AiChatResponse>('/ai/chat/', {
       method: 'POST',
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({
+        messages,
+        ...(pageContext ? { page_context: pageContext } : {}),
+      }),
     });
   },
 };

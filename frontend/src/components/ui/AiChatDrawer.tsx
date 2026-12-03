@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Bot, RotateCcw, Send, Sparkles, User as UserIcon, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { aiApi, type AiChatMessage } from '@/core/api/ai.api';
+import { aiApi, type AiChatMessage, type AiPageContext } from '@/core/api/ai.api';
 
 interface AiChatDrawerProps {
   open: boolean;
   onClose: () => void;
+  pendingPrompt?: string | null;
+  onPendingPromptHandled?: () => void;
 }
 
 interface UiMessage extends AiChatMessage {
@@ -16,14 +19,27 @@ interface UiMessage extends AiChatMessage {
   model?: string;
 }
 
-const QUICK_PROMPTS = [
-  'Bugungi asosiy topshiriqlarim qaysilar?',
-  "Muddati o'tgan topshiriqlarni ko'rsat",
-  'Joriy CRM statistikasini qisqacha tahlil qil',
-  "Shoshilinch vazifalar bo'yicha reja tuzib ber",
-];
+function captureSitePageContext(pathname: string): AiPageContext {
+  let uiSnapshot = '';
+  if (typeof document !== 'undefined') {
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      uiSnapshot = mainEl.innerText.replace(/\s+/g, ' ').trim().slice(0, 420);
+    }
+  }
+  return {
+    path: pathname,
+    ui_snapshot: uiSnapshot,
+  };
+}
 
-export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
+export function AiChatDrawer({
+  open,
+  onClose,
+  pendingPrompt,
+  onPendingPromptHandled,
+}: AiChatDrawerProps) {
+  const pathname = usePathname();
   const { user } = useAuth();
   const { showToast } = useToast();
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -31,6 +47,23 @@ export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const messagesRef = useRef<UiMessage[]>([]);
+
+  messagesRef.current = messages;
+
+  const demoQuestions = useMemo(() => {
+    const base = [
+      'Hozirgi sahifa va sayt holatini tahlil qil',
+      "Muddati o'tgan topshiriqlarni ko'rsat",
+      'Bugungi shoshilinch ishlar rejasini tuz',
+    ];
+    if (user?.role === 'admin' || user?.role === 'manager') {
+      base.push('Xodimlar yuklamasi va mijozlar holatini tahlil qil');
+    } else {
+      base.push('Joriy CRM statistikasini qisqacha tahlil qil');
+    }
+    return base;
+  }, [user?.role]);
 
   useEffect(() => {
     if (open) {
@@ -45,51 +78,63 @@ export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sending, open]);
 
-  const sendMessage = async (rawText?: string) => {
-    const text = (rawText ?? input).trim();
-    if (!text || sending) return;
+  const sendMessage = useCallback(
+    async (rawText?: string) => {
+      const text = (rawText ?? input).trim();
+      if (!text || sending) return;
 
-    const userMsg: UiMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: text,
-    };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    if (!rawText) setInput('');
-    setSending(true);
-
-    try {
-      const payload: AiChatMessage[] = nextHistory.map(({ role, content }) => ({
-        role,
-        content,
-      }));
-      const res = await aiApi.chat(payload);
-      const assistantMsg: UiMessage = {
-        id: `assistant-${Date.now()}`,
-        role: 'assistant',
-        content: res.reply,
-        model: res.model,
+      const userMsg: UiMessage = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: text,
       };
-      setMessages((prev) => [...prev, assistantMsg]);
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Gemini AI bilan bog'lanishda xatolik yuz berdi";
-      showToast(msg, 'error');
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
+      const nextHistory = [...messagesRef.current, userMsg];
+      setMessages(nextHistory);
+      if (!rawText) setInput('');
+      setSending(true);
+
+      try {
+        const payload: AiChatMessage[] = nextHistory.map(({ role, content }) => ({
+          role,
+          content,
+        }));
+        const pageContext = captureSitePageContext(pathname);
+        const res = await aiApi.chat(payload, pageContext);
+        const assistantMsg: UiMessage = {
+          id: `assistant-${Date.now()}`,
           role: 'assistant',
-          content: `Kechirasiz, javob olishda xatolik yuz berdi: ${msg}`,
-        },
-      ]);
-    } finally {
-      setSending(false);
+          content: res.reply,
+          model: res.model,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Gemini AI bilan bog'lanishda xatolik yuz berdi";
+        showToast(msg, 'error');
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            content: `Kechirasiz, javob olishda xatolik yuz berdi: ${msg}`,
+          },
+        ]);
+      } finally {
+        setSending(false);
+      }
+    },
+    [input, pathname, sending, showToast],
+  );
+
+  useEffect(() => {
+    if (open && pendingPrompt && !sending) {
+      const promptToSend = pendingPrompt;
+      onPendingPromptHandled?.();
+      void sendMessage(promptToSend);
     }
-  };
+  }, [open, pendingPrompt, sending, onPendingPromptHandled, sendMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -136,11 +181,11 @@ export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
                   Gemini AI Yordamchi
                 </h2>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300">
-                  CRM Live
+                  Sayt tahlili
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Topshiriqlar, mijozlar va kunlik reja bo&apos;yicha yordamchi
+                Joriy sahifa ({pathname}) va CRM holati asosida
               </p>
             </div>
           </div>
@@ -181,23 +226,24 @@ export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  Men sizning CRM tizimingizdagi ruxsat etilgan topshiriqlar va
-                  mijozlar ma&apos;lumotlari asosida tezkor tahlil va tavsiyalar
-                  bera olaman.
+                  Men saytning joriy sahifasi va CRM ma&apos;lumotlaringizni tahlil
+                  qilib beraman. Quyidagi demo savollardan birini bosing — darhol
+                  tahlil qilaman:
                 </p>
               </div>
 
               <div className="mt-5">
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Tezkor savollar
+                  Bir bosishda demo savollar
                 </p>
                 <div className="grid gap-2">
-                  {QUICK_PROMPTS.map((prompt) => (
+                  {demoQuestions.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
+                      disabled={sending}
                       onClick={() => void sendMessage(prompt)}
-                      className="btn-press flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-950/30"
+                      className="btn-press flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-950/30"
                     >
                       <span>{prompt}</span>
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
@@ -259,7 +305,7 @@ export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:-0.2s]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:-0.1s]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500" />
-                  <span className="ml-1">Javob tayyorlanmoqda...</span>
+                  <span className="ml-1">Sayt va CRM tahlil qilinmoqda...</span>
                 </span>
               </div>
             </div>
@@ -267,6 +313,25 @@ export function AiChatDrawer({ open, onClose }: AiChatDrawerProps) {
 
           <div ref={bottomRef} />
         </div>
+
+        {/* Always-accessible One-Click Demo Prompts Strip when chatting */}
+        {messages.length > 0 && (
+          <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-800/80 dark:bg-slate-900/80">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {demoQuestions.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void sendMessage(prompt)}
+                  className="btn-press shrink-0 rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-medium text-indigo-700 transition hover:bg-indigo-50 disabled:opacity-50 dark:border-indigo-800/60 dark:bg-slate-800 dark:text-indigo-300 dark:hover:bg-indigo-950/60"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Input Footer */}
         <div className="shrink-0 border-t border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">

@@ -20,5 +20,9 @@ class AiChatView(APIView):
     def post(self, request):
         serializer = AiChatRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        result = ask_gemini(request.user, serializer.validated_data["messages"])
+        result = ask_gemini(
+            request.user,
+            serializer.validated_data["messages"],
+            page_context=serializer.validated_data.get("page_context") or {},
+        )
         return Response(result)

@@ -8,6 +8,7 @@ class AiMessageSerializer(serializers.Serializer):
 
 class AiChatRequestSerializer(serializers.Serializer):
     messages = AiMessageSerializer(many=True, allow_empty=False)
+    page_context = serializers.JSONField(required=False, default=dict)
 
 
 class AiChatResponseSerializer(serializers.Serializer):

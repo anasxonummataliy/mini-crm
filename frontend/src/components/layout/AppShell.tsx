@@ -20,6 +20,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { AiChatDrawer } from '@/components/ui/AiChatDrawer';
 import { CommandPalette } from '@/components/ui/CommandPalette';
+import { FloatingAiRobot } from '@/components/ui/FloatingAiRobot';
 import { RoleBadge } from '@/components/ui/StatusBadge';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import type { UserRole } from '@/core/types/crm';
@@ -75,6 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
   const [commandOpen, setCommandOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [pendingAiPrompt, setPendingAiPrompt] = useState<string | null>(null);
 
   const toggleDesktopSidebar = () => {
     setDesktopCollapsed((prev) => {
@@ -295,18 +297,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5 text-xs text-slate-500">
-            <button
-              type="button"
-              onClick={() => setAiOpen(true)}
-              className="btn-press inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
-              aria-label="Gemini AI yordamchini ochish"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Gemini AI</span>
-              <kbd className="hidden rounded bg-white/80 px-1 py-0.5 text-[10px] font-semibold text-indigo-500 sm:inline dark:bg-slate-900/80 dark:text-indigo-300">
-                ⌘J
-              </kbd>
-            </button>
             <ThemeToggle />
             <Link
               href="/profile"
@@ -328,7 +318,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
-      <AiChatDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
+      <FloatingAiRobot
+        hidden={aiOpen}
+        onOpenChat={() => setAiOpen(true)}
+        onQuickPrompt={(prompt) => {
+          setPendingAiPrompt(prompt);
+          setAiOpen(true);
+        }}
+      />
+      <AiChatDrawer
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        pendingPrompt={pendingAiPrompt}
+        onPendingPromptHandled={() => setPendingAiPrompt(null)}
+      />
     </div>
   );
 }

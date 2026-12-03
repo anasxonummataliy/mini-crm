@@ -238,6 +238,58 @@ html.dark .recharts-text {
   box-shadow: 0 12px 26px -10px rgba(79, 70, 229, 0.22);
 }
 
+@keyframes crm-robot-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-5px) rotate(-2deg);
+  }
+  65% {
+    transform: translateY(-2px) rotate(2deg);
+  }
+}
+
+@keyframes crm-robot-blink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes crm-robot-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(-8deg);
+  }
+}
+
+.animate-robot-bob {
+  animation: crm-robot-bob 3.2s ease-in-out infinite;
+}
+
+.animate-robot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crm-robot-blink 4.6s ease-in-out infinite;
+}
+
+.animate-robot-wave {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: crm-robot-wave 2.6s ease-in-out infinite;
+}
+
 .btn-press {
   transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1),
     background-color 0.14s ease,
