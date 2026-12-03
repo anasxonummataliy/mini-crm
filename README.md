@@ -42,3 +42,10 @@ uv sync
 cd backend
 .venv/bin/pytest
 ```
+
+### 4. Frontendni Vercel’ga joylash
+
+1. Vercel’da loyihani import qiling va **Root Directory** sifatida `frontend` ni tanlang.
+2. **Environment Variables** bo‘limiga qo‘shing:
+   - `NEXT_PUBLIC_API_URL=https://<backend-domain>/api/v1`
+3. Backend `.env` faylida `CORS_ALLOWED_ORIGINS` (yoki `CORS_ALLOWED_ORIGIN_REGEXES=^https://.*\.vercel\.app$`) ga Vercel domeningizni qo‘shing.
