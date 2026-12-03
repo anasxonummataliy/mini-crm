@@ -7,7 +7,11 @@ import React, {
   useEffect,
   useState,
 } from 'react';
-import { authApi, type LoginPayload } from '@/core/api/auth.api';
+import {
+  authApi,
+  type LoginPayload,
+  type UpdateMePayload,
+} from '@/core/api/auth.api';
 import { tokenStorage, userStorage } from '@/core/api/httpClient';
 import type { User } from '@/core/types/crm';
 
@@ -17,6 +21,7 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<User>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateProfile: (payload: UpdateMePayload) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,6 +76,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   }, []);
 
+  const updateProfile = useCallback(async (payload: UpdateMePayload) => {
+    const updated = await authApi.updateMe(payload);
+    userStorage.set(updated);
+    setUser(updated);
+    return updated;
+  }, []);
+
   const logout = useCallback(async () => {
     const refresh = tokenStorage.getRefresh();
     try {
@@ -87,7 +99,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, logout, refreshProfile }}
+      value={{
+        user,
+        isLoading,
+        login,
+        logout,
+        refreshProfile,
+        updateProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

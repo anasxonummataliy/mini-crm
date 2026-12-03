@@ -8,6 +8,7 @@ import {
   CheckSquare,
   LayoutDashboard,
   Search,
+  UserCircle,
   Users,
   X,
 } from 'lucide-react';
@@ -91,6 +92,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       icon: Users,
       show: user?.role === 'admin',
     },
+    { href: '/profile', label: 'Mening profilim', icon: UserCircle, show: true },
   ].filter((item) => item.show);
 
   return (

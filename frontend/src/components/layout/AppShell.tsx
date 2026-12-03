@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   Search,
   Sparkles,
+  UserCircle,
   Users,
   X,
 } from 'lucide-react';
@@ -53,6 +54,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Xodimlar',
     icon: Users,
     roles: ['admin'],
+  },
+  {
+    href: '/profile',
+    label: 'Profil',
+    icon: UserCircle,
+    roles: ['admin', 'manager', 'employee'],
   },
 ];
 
@@ -176,13 +183,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             collapsed ? 'mb-0 max-h-0 opacity-0' : 'mb-3 max-h-32 opacity-100'
           }`}
         >
-          <div className="rounded-xl bg-slate-800/70 p-3">
+          <Link
+            href="/profile"
+            onClick={() => setMobileOpen(false)}
+            className="block rounded-xl bg-slate-800/70 p-3 transition hover:bg-slate-800"
+          >
             <div className="truncate text-sm font-semibold text-white">
               {user.first_name} {user.last_name}
             </div>
             <div className="mb-2 truncate text-xs text-slate-400">{user.email}</div>
             <RoleBadge role={user.role} />
-          </div>
+          </Link>
         </div>
         <button
           type="button"
@@ -278,10 +289,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2.5 text-xs text-slate-500">
             <ThemeToggle />
-            <span className="hidden sm:inline">
-              {user.first_name} {user.last_name}
-            </span>
-            <RoleBadge role={user.role} />
+            <Link
+              href="/profile"
+              className="hidden items-center gap-2 rounded-full py-1 pl-2 pr-1 transition hover:bg-slate-100 sm:inline-flex"
+            >
+              <span>
+                {user.first_name} {user.last_name}
+              </span>
+              <RoleBadge role={user.role} />
+            </Link>
           </div>
         </header>
 

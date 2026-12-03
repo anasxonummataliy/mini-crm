@@ -7,26 +7,19 @@ from apps.users.models import User
 
 @pytest.mark.django_db
 class TestAuthEndpoints:
-    def test_register_always_assigns_employee_role(self, api_client):
-        url = reverse("auth-register")
-        payload = {
-            "first_name": "Ali",
-            "last_name": "Valiyev",
-            "email": "ali@webtexno.uz",
-            "phone": "+998901112233",
-            "password": "StrongPassword123!",
-            "role": "admin",  # Attempt to escalate role
-        }
-        response = api_client.post(url, payload, format="json")
-        assert response.status_code == status.HTTP_201_CREATED
-        assert response.data["user"]["role"] == User.Role.EMPLOYEE
-        assert "access" in response.data
-        assert "refresh" in response.data
-
-        user = User.objects.get(email="ali@webtexno.uz")
-        assert user.role == User.Role.EMPLOYEE
-        assert user.check_password("StrongPassword123!")
-        assert user.password != "StrongPassword123!"
+    def test_public_register_endpoint_is_disabled(self, api_client):
+        response = api_client.post(
+            "/api/v1/auth/register/",
+            {
+                "first_name": "Ali",
+                "last_name": "Valiyev",
+                "email": "ali@webtexno.uz",
+                "password": "StrongPassword123!",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert not User.objects.filter(email="ali@webtexno.uz").exists()
 
     def test_login_success_and_invalid_credentials(self, api_client, employee_user):
         url = reverse("auth-login")
@@ -127,6 +120,26 @@ class TestAuthEndpoints:
         assert res_patch.status_code == status.HTTP_200_OK
         assert res_patch.data["first_name"] == "Updated"
         assert res_patch.data["role"] == User.Role.EMPLOYEE
+
+    def test_change_password_for_authenticated_user(self, api_client, employee_user):
+        api_client.force_authenticate(user=employee_user)
+        url = reverse("auth-change-password")
+
+        bad_res = api_client.post(
+            url,
+            {"current_password": "WrongPassword!", "new_password": "NewStrongPassword99!"},
+            format="json",
+        )
+        assert bad_res.status_code == status.HTTP_400_BAD_REQUEST
+
+        ok_res = api_client.post(
+            url,
+            {"current_password": "StrongPassword123!", "new_password": "NewStrongPassword99!"},
+            format="json",
+        )
+        assert ok_res.status_code == status.HTTP_200_OK
+        employee_user.refresh_from_db()
+        assert employee_user.check_password("NewStrongPassword99!")
 
 
 @pytest.mark.django_db

@@ -6,25 +6,20 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface RegisterPayload {
+export interface UpdateMePayload {
   first_name: string;
   last_name: string;
-  email: string;
   phone?: string;
-  password: string;
+}
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
 }
 
 export const authApi = {
   login(payload: LoginPayload): Promise<AuthResponse> {
     return httpRequest<AuthResponse>('/auth/login/', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      skipAuth: true,
-    });
-  },
-
-  register(payload: RegisterPayload): Promise<AuthResponse> {
-    return httpRequest<AuthResponse>('/auth/register/', {
       method: 'POST',
       body: JSON.stringify(payload),
       skipAuth: true,
@@ -40,5 +35,19 @@ export const authApi = {
 
   me(): Promise<User> {
     return httpRequest<User>('/auth/me/');
+  },
+
+  updateMe(payload: UpdateMePayload): Promise<User> {
+    return httpRequest<User>('/auth/me/', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  changePassword(payload: ChangePasswordPayload): Promise<{ detail: string }> {
+    return httpRequest<{ detail: string }>('/auth/change-password/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };
