@@ -7,12 +7,12 @@
   }
 
   html.dark body {
-    background-color: #0b1120;
+    background-color: #090d16;
     color: #e2e8f0;
   }
 }
 
-/* Circular View Transition reveal for dark/light mode */
+/* LabbayAI-style slow circular View Transition reveal */
 @keyframes theme-reveal {
   0% {
     clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 0px));
@@ -22,31 +22,34 @@
   }
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html.theme-reveal::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html.theme-reveal::view-transition-new(root) {
   z-index: 9999;
-  animation: theme-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: theme-reveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Cohesive dark mode surface & text tokens */
-html.dark .bg-white {
+/* Dark mode surfaces & typography */
+html.dark .bg-white,
+html.dark .bg-white\/90,
+html.dark .bg-white\/50 {
   background-color: #111827 !important;
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/70 {
-  background-color: #0f172a !important;
+  background-color: #0b1120 !important;
 }
-html.dark .bg-slate-100\/70 {
-  background-color: #1e293b !important;
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100 {
+  background-color: #1a2333 !important;
 }
 html.dark .border-slate-200,
 html.dark .border-slate-100 {
@@ -64,9 +67,7 @@ html.dark .text-slate-800 {
 html.dark .text-slate-700 {
   color: #cbd5e1 !important;
 }
-html.dark .text-slate-600 {
-  color: #94a3b8 !important;
-}
+html.dark .text-slate-600,
 html.dark .text-slate-500 {
   color: #94a3b8 !important;
 }
@@ -77,13 +78,19 @@ html.dark textarea {
   color: #f1f5f9 !important;
   border-color: #334155 !important;
 }
+html.dark .recharts-cartesian-grid line {
+  stroke: #1e293b !important;
+}
+html.dark .recharts-text {
+  fill: #94a3b8 !important;
+}
 
-/* LabbayAI-inspired smooth SaaS motion primitives */
-@keyframes crm-fade-up {
+/* LabbayAI motion primitives */
+@keyframes crm-view-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.985);
-    filter: blur(4px);
+    transform: translate3d(0, 12px, 0) scale(0.988);
+    filter: blur(5px);
   }
   100% {
     opacity: 1;
@@ -92,10 +99,21 @@ html.dark textarea {
   }
 }
 
+@keyframes crm-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes crm-pop-in {
   0% {
     opacity: 0;
-    transform: translateY(-4px) scale(0.96);
+    transform: translateY(-4px) scale(0.95);
   }
   100% {
     opacity: 1;
@@ -106,18 +124,20 @@ html.dark textarea {
 @keyframes crm-dialog-in {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(10px) scale(0.97);
+    filter: blur(3px);
   }
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
+    filter: blur(0);
   }
 }
 
 @keyframes crm-drawer-in {
   0% {
-    opacity: 0.4;
-    transform: translateX(24px);
+    opacity: 0.3;
+    transform: translateX(32px);
   }
   100% {
     opacity: 1;
@@ -134,47 +154,91 @@ html.dark textarea {
   }
 }
 
-@keyframes crm-bounce-dot {
+@keyframes crm-orb-pulse {
   0%, 100% {
-    transform: translateY(0);
-    opacity: 0.7;
+    transform: scale(1);
+    opacity: 0.45;
   }
   50% {
-    transform: translateY(-3px);
-    opacity: 1;
+    transform: scale(1.14);
+    opacity: 0.75;
   }
 }
 
-.animate-fade-up {
-  animation: crm-fade-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+@keyframes crm-mark-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) rotate(-18deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes crm-done-burst {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(16, 185, 129, 0);
+  }
+}
+
+.animate-fade-up,
+.animate-view-in {
+  animation: crm-view-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-rise {
+  animation: crm-rise 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-pop-in {
-  animation: crm-pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: crm-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-dialog-in {
-  animation: crm-dialog-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: crm-dialog-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-drawer-in {
-  animation: crm-drawer-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: crm-drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-overlay-in {
   animation: crm-overlay-in 0.2s ease-out both;
 }
 
-.animate-bounce-dot {
-  animation: crm-bounce-dot 1.4s ease-in-out infinite;
+.animate-orb-pulse {
+  animation: crm-orb-pulse 4.5s ease-in-out infinite;
+}
+
+.animate-mark-pop {
+  animation: crm-mark-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-done-burst {
+  animation: crm-done-burst 0.55s cubic-bezier(0, 0, 0.2, 1) both;
 }
 
 .card-hover-lift {
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.22s ease;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.24s ease;
 }
 
 .card-hover-lift:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px -10px rgba(79, 70, 229, 0.22);
+}
+
+.btn-press {
+  transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.btn-press:active {
+  transform: scale(0.96);
 }

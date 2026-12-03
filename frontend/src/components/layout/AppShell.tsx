@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -9,12 +9,15 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { CommandPalette } from '@/components/ui/CommandPalette';
 import { RoleBadge } from '@/components/ui/StatusBadge';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import type { UserRole } from '@/core/types/crm';
 
 interface NavItem {
@@ -56,6 +59,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+      if (e.key === 'Escape') {
+        setCommandOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   if (!user) return null;
 
@@ -94,13 +112,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="space-y-1">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                className={`btn-press flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
                   active
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
@@ -125,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-rose-600/15 hover:text-rose-300"
+          className="btn-press flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-rose-600/15 hover:text-rose-300"
         >
           <LogOut className="h-4 w-4" />
           Chiqish
@@ -136,12 +155,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">{renderSidebarContent()}</aside>
+      <aside className="hidden w-64 shrink-0 lg:block">
+        {renderSidebarContent()}
+      </aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="animate-overlay-in fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
@@ -152,9 +171,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -167,8 +185,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="text-sm font-semibold text-slate-700 lg:hidden">
               Webtexno Mini CRM
             </span>
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="btn-press hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs text-slate-500 hover:border-indigo-300 hover:bg-white sm:inline-flex"
+            >
+              <Search className="h-3.5 w-3.5 text-indigo-500" />
+              <span>Tezkor qidiruv...</span>
+              <kbd className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 shadow-xs">
+                ⌘K
+              </kbd>
+            </button>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+
+          <div className="flex items-center gap-2.5 text-xs text-slate-500">
+            <ThemeToggle />
             <span className="hidden sm:inline">
               {user.first_name} {user.last_name}
             </span>
@@ -176,10 +207,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+        <main
+          key={pathname}
+          className="animate-view-in mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6"
+        >
           {children}
         </main>
       </div>
+
+      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
     </div>
   );
 }

@@ -42,9 +42,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(
     (e?: React.MouseEvent<HTMLElement>) => {
       const next: Theme = theme === 'dark' ? 'light' : 'dark';
-
       const doc = document as Document & {
-        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+        startViewTransition?: (cb: () => void) => {
+          ready: Promise<void>;
+          finished: Promise<void>;
+        };
       };
 
       if (!doc.startViewTransition) {
@@ -54,8 +56,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const x = e ? e.clientX : window.innerWidth - 40;
-      const y = e ? e.clientY : 28;
+      const rect = e?.currentTarget?.getBoundingClientRect();
+      const x = e?.clientX ?? (rect ? rect.left + rect.width / 2 : window.innerWidth - 40);
+      const y = e?.clientY ?? (rect ? rect.top + rect.height / 2 : 28);
       const endRadius = Math.hypot(
         Math.max(x, window.innerWidth - x),
         Math.max(y, window.innerHeight - y),
@@ -65,13 +68,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.setProperty('--vt-x', `${x}px`);
       root.style.setProperty('--vt-y', `${y}px`);
       root.style.setProperty('--vt-r', `${endRadius}px`);
+      root.classList.add('theme-reveal');
 
-      doc.startViewTransition(() => {
+      const transition = doc.startViewTransition(() => {
         flushSync(() => {
           setTheme(next);
           applyThemeClass(next);
           localStorage.setItem(THEME_STORAGE_KEY, next);
         });
+      });
+
+      void transition.finished.finally(() => {
+        root.classList.remove('theme-reveal');
       });
     },
     [theme],
