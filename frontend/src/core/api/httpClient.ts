@@ -2,6 +2,7 @@ import { API_BASE_URL } from '@/core/config/constants';
 
 const ACCESS_KEY = 'webtexno_access_token';
 const REFRESH_KEY = 'webtexno_refresh_token';
+const USER_CACHE_KEY = 'webtexno_cached_user';
 
 export class ApiError extends Error {
   status: number;
@@ -33,6 +34,23 @@ export const tokenStorage = {
     if (typeof window === 'undefined') return;
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(USER_CACHE_KEY);
+  },
+};
+
+export const userStorage = {
+  get<T>(): T | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(USER_CACHE_KEY);
+      return raw ? (JSON.parse(raw) as T) : null;
+    } catch {
+      return null;
+    }
+  },
+  set<T>(user: T): void {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
   },
 };
 

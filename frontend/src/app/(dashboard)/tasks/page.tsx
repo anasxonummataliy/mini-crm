@@ -28,21 +28,67 @@ import { TaskTable } from '@/components/tasks/TaskTable';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Pagination } from '@/components/ui/Pagination';
 
+const TASKS_STATE_KEY = 'webtexno_tasks_ui_state';
+
+interface StoredTasksState {
+  viewMode?: 'board' | 'table';
+  page?: number;
+  search?: string;
+  statusFilter?: TaskStatus | '';
+  priorityFilter?: TaskPriority | '';
+  overdueOnly?: boolean;
+}
+
+function readStoredTasksState(): StoredTasksState {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = sessionStorage.getItem(TASKS_STATE_KEY);
+    return raw ? (JSON.parse(raw) as StoredTasksState) : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function TasksPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
 
   const canManage = user?.role === 'admin' || user?.role === 'manager';
 
-  const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
+  const initial = readStoredTasksState();
+  const [viewMode, setViewMode] = useState<'board' | 'table'>(
+    initial.viewMode ?? 'board',
+  );
   const [tasks, setTasks] = useState<Task[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>('');
-  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
-  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [page, setPage] = useState(initial.page ?? 1);
+  const [search, setSearch] = useState(initial.search ?? '');
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>(
+    initial.statusFilter ?? '',
+  );
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>(
+    initial.priorityFilter ?? '',
+  );
+  const [overdueOnly, setOverdueOnly] = useState(initial.overdueOnly ?? false);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        TASKS_STATE_KEY,
+        JSON.stringify({
+          viewMode,
+          page,
+          search,
+          statusFilter,
+          priorityFilter,
+          overdueOnly,
+        }),
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [viewMode, page, search, statusFilter, priorityFilter, overdueOnly]);
 
   const [clients, setClients] = useState<Client[]>([]);
   const [assignees, setAssignees] = useState<UserBrief[]>([]);

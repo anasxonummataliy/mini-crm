@@ -7,15 +7,14 @@ import React, {
   useEffect,
   useState,
 } from 'react';
-import { authApi, type LoginPayload, type RegisterPayload } from '@/core/api/auth.api';
-import { tokenStorage } from '@/core/api/httpClient';
+import { authApi, type LoginPayload } from '@/core/api/auth.api';
+import { tokenStorage, userStorage } from '@/core/api/httpClient';
 import type { User } from '@/core/types/crm';
 
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<User>;
-  register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -23,18 +22,33 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return tokenStorage.getAccess() ? userStorage.get<User>() : null;
+  });
+  const [isLoading, setIsLoading] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return !(tokenStorage.getAccess() && userStorage.get<User>());
+  });
 
   const refreshProfile = useCallback(async () => {
     const access = tokenStorage.getAccess();
     if (!access) {
+      tokenStorage.clear();
       setUser(null);
       setIsLoading(false);
       return;
     }
+
+    const cached = userStorage.get<User>();
+    if (cached) {
+      setUser(cached);
+      setIsLoading(false);
+    }
+
     try {
       const me = await authApi.me();
+      userStorage.set(me);
       setUser(me);
     } catch {
       tokenStorage.clear();
@@ -51,14 +65,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (payload: LoginPayload) => {
     const res = await authApi.login(payload);
     tokenStorage.setTokens(res.access, res.refresh);
+    userStorage.set(res.user);
     setUser(res.user);
-    return res.user;
-  }, []);
-
-  const register = useCallback(async (payload: RegisterPayload) => {
-    const res = await authApi.register(payload);
-    tokenStorage.setTokens(res.access, res.refresh);
-    setUser(res.user);
+    setIsLoading(false);
     return res.user;
   }, []);
 
@@ -78,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, register, logout, refreshProfile }}
+      value={{ user, isLoading, login, logout, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>

@@ -61,8 +61,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('webtexno_sidebar_collapsed') === 'true';
+  });
   const [commandOpen, setCommandOpen] = useState(false);
+
+  const toggleDesktopSidebar = () => {
+    setDesktopCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem('webtexno_sidebar_collapsed', String(next));
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -216,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <button
               type="button"
-              onClick={() => setDesktopCollapsed((prev) => !prev)}
+              onClick={toggleDesktopSidebar}
               className="btn-press hidden rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:inline-flex"
               aria-label={desktopCollapsed ? 'Menyuni kengaytirish' : "Menyuni yig'ish"}
               title={desktopCollapsed ? 'Menyuni kengaytirish' : "Menyuni yig'ish"}
@@ -252,10 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main
-          key={pathname}
-          className="animate-view-in mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6"
-        >
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
           {children}
         </main>
       </div>
