@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Sparkles,
   Users,
@@ -59,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
 
   useEffect(() => {
@@ -69,6 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
       if (e.key === 'Escape') {
         setCommandOpen(false);
+        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -84,33 +88,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.replace('/login');
   };
 
-  const renderSidebarContent = () => (
+  const renderSidebarContent = (collapsed = false) => (
     <div className="flex h-full flex-col justify-between bg-slate-900 p-4 text-white">
       <div>
-        <div className="mb-8 flex items-center justify-between px-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/30">
+        <div
+          className={`mb-8 flex items-center ${
+            collapsed ? 'justify-center' : 'justify-between px-2'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/30">
               <Sparkles className="h-5 w-5 text-white" />
             </div>
-            <div>
-              <div className="text-sm font-bold tracking-tight">WEBTEXNO</div>
-              <div className="text-[11px] font-medium text-slate-400">
-                Mini CRM Platforma
+            {!collapsed && (
+              <div className="whitespace-nowrap transition-opacity duration-200">
+                <div className="text-sm font-bold tracking-tight">WEBTEXNO</div>
+                <div className="text-[11px] font-medium text-slate-400">
+                  Mini CRM Platforma
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+            className="btn-press rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
             aria-label="Menyuni yopish"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="space-y-1">
-          {visibleNav.map((item) => {
+        <nav className="space-y-1.5">
+          {visibleNav.map((item, idx) => {
             const Icon = item.icon;
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -119,14 +129,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`btn-press flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
+                title={collapsed ? item.label : undefined}
+                style={{ transitionDelay: mobileOpen ? `${idx * 35}ms` : '0ms' }}
+                className={`btn-press flex items-center rounded-xl py-2.5 text-sm font-medium transition-all duration-200 ${
+                  collapsed ? 'justify-center px-2' : 'gap-3 px-3.5'
+                } ${
                   active
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
@@ -134,20 +148,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="border-t border-slate-800 pt-4">
-        <div className="mb-3 rounded-xl bg-slate-800/70 p-3">
-          <div className="truncate text-sm font-semibold text-white">
-            {user.first_name} {user.last_name}
+        {!collapsed && (
+          <div className="mb-3 rounded-xl bg-slate-800/70 p-3">
+            <div className="truncate text-sm font-semibold text-white">
+              {user.first_name} {user.last_name}
+            </div>
+            <div className="mb-2 truncate text-xs text-slate-400">{user.email}</div>
+            <RoleBadge role={user.role} />
           </div>
-          <div className="mb-2 truncate text-xs text-slate-400">{user.email}</div>
-          <RoleBadge role={user.role} />
-        </div>
+        )}
         <button
           type="button"
           onClick={() => void handleLogout()}
+          title={collapsed ? 'Chiqish' : undefined}
           className="btn-press flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-rose-600/15 hover:text-rose-300"
         >
-          <LogOut className="h-4 w-4" />
-          Chiqish
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && <span>Chiqish</span>}
         </button>
       </div>
     </div>
@@ -155,21 +172,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 shrink-0 lg:block">
-        {renderSidebarContent()}
+      {/* Desktop Sidebar with smooth collapse/expand */}
+      <aside
+        className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
+          desktopCollapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        {renderSidebarContent(desktopCollapsed)}
       </aside>
 
-      {mobileOpen && (
-        <div className="animate-overlay-in fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="relative z-10 w-64 shrink-0">
-            {renderSidebarContent()}
-          </aside>
-        </div>
-      )}
+      {/* Mobile Drawer — always mounted so both open & close animate smoothly */}
+      <div
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 z-50 flex transition-[visibility] duration-300 lg:hidden ${
+          mobileOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+      >
+        <div
+          onClick={() => setMobileOpen(false)}
+          className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ease-out ${
+            mobileOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        <aside
+          className={`relative z-10 w-64 shrink-0 transform-gpu transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+          }`}
+        >
+          {renderSidebarContent(false)}
+        </aside>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-xl lg:px-6">
@@ -177,10 +209,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:hidden"
+              className="btn-press rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:hidden"
               aria-label="Menyuni ochish"
             >
               <Menu className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDesktopCollapsed((prev) => !prev)}
+              className="btn-press hidden rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:inline-flex"
+              aria-label={desktopCollapsed ? 'Menyuni kengaytirish' : "Menyuni yig'ish"}
+              title={desktopCollapsed ? 'Menyuni kengaytirish' : "Menyuni yig'ish"}
+            >
+              {desktopCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
             </button>
             <span className="text-sm font-semibold text-slate-700 lg:hidden">
               Webtexno Mini CRM
