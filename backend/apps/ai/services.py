@@ -39,9 +39,11 @@ def build_crm_context(user: User, page_context: dict | None = None) -> dict:
         clients_qs = Client.objects.none()
         users_stats = None
 
-    status_counts_raw = dict(tasks_qs.values_list("status").annotate(count=Count("id")))
+    status_counts_raw = dict(
+        tasks_qs.order_by().values_list("status").annotate(count=Count("id"))
+    )
     priority_counts_raw = dict(
-        tasks_qs.values_list("priority").annotate(count=Count("id"))
+        tasks_qs.order_by().values_list("priority").annotate(count=Count("id"))
     )
 
     overdue_qs = tasks_qs.filter(
