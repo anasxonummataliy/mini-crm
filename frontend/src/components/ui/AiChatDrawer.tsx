@@ -37,19 +37,55 @@ interface UiMessage extends AiChatMessage {
 
 const CHAT_GAP = 8;
 const VIEWPORT_MARGIN = 12;
+const DEFAULT_CHAT_WIDTH = 356;
+const DEFAULT_CHAT_HEIGHT = 500;
+const MIN_CHAT_WIDTH = 290;
+const MIN_CHAT_HEIGHT = 340;
+const SIZE_STORAGE_KEY = 'webtexno_ai_chat_size';
 
-function getChatDimensions() {
+interface ChatSize {
+  width: number;
+  height: number;
+}
+
+type ResizeCorner = 'tl' | 'tr' | 'bl' | 'br';
+
+function getViewportSize() {
   if (typeof window === 'undefined') {
-    return { width: 356, height: 500, vw: 1280, vh: 800 };
+    return { vw: 1280, vh: 800 };
   }
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  return { vw: window.innerWidth, vh: window.innerHeight };
+}
+
+function clampChatSize(width: number, height: number, vw: number, vh: number) {
+  const maxWidth = Math.min(760, Math.max(MIN_CHAT_WIDTH, vw - VIEWPORT_MARGIN * 2));
+  const maxHeight = Math.min(
+    820,
+    Math.max(MIN_CHAT_HEIGHT, vh - AI_ROBOT_SIZE - VIEWPORT_MARGIN * 3),
+  );
   return {
-    width: Math.min(356, Math.max(280, vw - VIEWPORT_MARGIN * 2)),
-    height: Math.min(500, Math.max(320, vh - AI_ROBOT_SIZE - VIEWPORT_MARGIN * 3)),
+    width: Math.round(Math.min(Math.max(MIN_CHAT_WIDTH, width), maxWidth)),
+    height: Math.round(Math.min(Math.max(MIN_CHAT_HEIGHT, height), maxHeight)),
+    maxWidth,
+    maxHeight,
     vw,
     vh,
   };
+}
+
+function loadStoredChatSize(): ChatSize | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(SIZE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ChatSize>;
+    if (typeof parsed.width === 'number' && typeof parsed.height === 'number') {
+      return { width: parsed.width, height: parsed.height };
+    }
+  } catch {
+    // Ignore invalid stored size
+  }
+  return null;
 }
 
 function captureSitePageContext(pathname: string): AiPageContext {
@@ -82,7 +118,12 @@ export function AiChatDrawer({
   const [sending, setSending] = useState(false);
   const [placement, setPlacement] = useState<'above' | 'below'>('above');
   const [isDraggingChat, setIsDraggingChat] = useState(false);
-  const [dims, setDims] = useState(getChatDimensions);
+  const [isResizingChat, setIsResizingChat] = useState(false);
+  const [viewport, setViewport] = useState(getViewportSize);
+  const [chatSize, setChatSize] = useState<ChatSize>({
+    width: DEFAULT_CHAT_WIDTH,
+    height: DEFAULT_CHAT_HEIGHT,
+  });
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -100,23 +141,55 @@ export function AiChatDrawer({
     originX: 0,
     originY: 0,
   });
+  const resizeRef = useRef<{
+    active: boolean;
+    corner: ResizeCorner;
+    startClientX: number;
+    startClientY: number;
+    originW: number;
+    originH: number;
+    originRobotX: number;
+    originRobotY: number;
+    originRightSide: boolean;
+    originPlacement: 'above' | 'below';
+  }>({
+    active: false,
+    corner: 'br',
+    startClientX: 0,
+    startClientY: 0,
+    originW: DEFAULT_CHAT_WIDTH,
+    originH: DEFAULT_CHAT_HEIGHT,
+    originRobotX: 0,
+    originRobotY: 0,
+    originRightSide: true,
+    originPlacement: 'above',
+  });
 
   messagesRef.current = messages;
 
   useEffect(() => {
-    const updateDims = () => setDims(getChatDimensions());
-    updateDims();
-    window.addEventListener('resize', updateDims);
-    return () => window.removeEventListener('resize', updateDims);
+    const stored = loadStoredChatSize();
+    const vp = getViewportSize();
+    setViewport(vp);
+    if (stored) {
+      setChatSize({ width: stored.width, height: stored.height });
+    }
+    const updateViewport = () => setViewport(getViewportSize());
+    window.addEventListener('resize', updateViewport);
+    return () => window.removeEventListener('resize', updateViewport);
   }, []);
+
+  const dims = useMemo(
+    () => clampChatSize(chatSize.width, chatSize.height, viewport.vw, viewport.vh),
+    [chatSize.width, chatSize.height, viewport.vw, viewport.vh],
+  );
 
   useEffect(() => {
     if (open && robotPos) {
-      const nextDims = getChatDimensions();
-      setDims(nextDims);
+      const vp = getViewportSize();
+      setViewport(vp);
       const roomAbove = robotPos.y - VIEWPORT_MARGIN - CHAT_GAP;
-      const roomBelow =
-        nextDims.vh - (robotPos.y + AI_ROBOT_SIZE) - VIEWPORT_MARGIN - CHAT_GAP;
+      const roomBelow = vp.vh - (robotPos.y + AI_ROBOT_SIZE) - VIEWPORT_MARGIN - CHAT_GAP;
       setPlacement(roomAbove >= roomBelow ? 'above' : 'below');
 
       const timer = window.setTimeout(() => {
@@ -258,6 +331,99 @@ export function AiChatDrawer({
     window.addEventListener('pointercancel', onPointerUp);
   };
 
+  const handleResizePointerDown = (
+    corner: ResizeCorner,
+    e: React.PointerEvent<HTMLDivElement>,
+  ) => {
+    if (!robotPos || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsResizingChat(true);
+
+    const originRightSide = robotPos.x + AI_ROBOT_SIZE / 2 > dims.vw / 2;
+    resizeRef.current = {
+      active: true,
+      corner,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      originW: dims.width,
+      originH: dims.height,
+      originRobotX: robotPos.x,
+      originRobotY: robotPos.y,
+      originRightSide,
+      originPlacement: placement,
+    };
+
+    const computeResize = (clientX: number, clientY: number) => {
+      const s = resizeRef.current;
+      const dx = clientX - s.startClientX;
+      const dy = clientY - s.startClientY;
+      const isLeft = s.corner === 'tl' || s.corner === 'bl';
+      const isTop = s.corner === 'tl' || s.corner === 'tr';
+
+      const clamped = clampChatSize(
+        isLeft ? s.originW - dx : s.originW + dx,
+        isTop ? s.originH - dy : s.originH + dy,
+        dims.vw,
+        dims.vh,
+      );
+
+      const dW = clamped.width - s.originW;
+      const dH = clamped.height - s.originH;
+
+      let nextRobotX = s.originRobotX;
+      if (isLeft && !s.originRightSide) nextRobotX -= dW;
+      if (!isLeft && s.originRightSide) nextRobotX += dW;
+
+      let nextRobotY = s.originRobotY;
+      if (isTop && s.originPlacement === 'below') nextRobotY -= dH;
+      if (!isTop && s.originPlacement === 'above') nextRobotY += dH;
+
+      return {
+        size: { width: clamped.width, height: clamped.height },
+        robot: clampRobotPosition(nextRobotX, nextRobotY),
+      };
+    };
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      if (!resizeRef.current.active) return;
+      const next = computeResize(moveEvent.clientX, moveEvent.clientY);
+      setChatSize(next.size);
+      onRobotPosChange(next.robot, false);
+    };
+
+    const onPointerUp = (upEvent: PointerEvent) => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+
+      const next = computeResize(upEvent.clientX, upEvent.clientY);
+      resizeRef.current.active = false;
+      setIsResizingChat(false);
+      setChatSize(next.size);
+      onRobotPosChange(next.robot, true);
+      try {
+        localStorage.setItem(SIZE_STORAGE_KEY, JSON.stringify(next.size));
+      } catch {
+        // Ignore storage quota errors
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+  };
+
+  const resetChatSize = () => {
+    const next = { width: DEFAULT_CHAT_WIDTH, height: DEFAULT_CHAT_HEIGHT };
+    setChatSize(next);
+    try {
+      localStorage.setItem(SIZE_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -305,12 +471,44 @@ export function AiChatDrawer({
       <section
         role="dialog"
         aria-label="Gemini AI telefon chat oynasi"
-        className={`flex h-full w-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.28)] backdrop-blur-xl transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-slate-700/80 dark:bg-slate-900/95 ${
-          placement === 'above' ? 'origin-bottom' : 'origin-top'
-        } ${
+        className={`relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.28)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95 ${
+          isResizingChat ? 'select-none' : 'transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]'
+        } ${placement === 'above' ? 'origin-bottom' : 'origin-top'} ${
           open ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
         }`}
       >
+        {/* Corner Resize Handles (textarea-style grips on corners) */}
+        <div
+          onPointerDown={(e) => handleResizePointerDown('tl', e)}
+          onDoubleClick={resetChatSize}
+          title="Burchakdan tortib kattalashtirish/kichraytirish (2x bosish: asl o'lcham)"
+          className="group absolute left-0.5 top-0.5 z-20 flex h-4 w-4 cursor-nwse-resize touch-none items-start justify-start p-1"
+        >
+          <svg
+            viewBox="0 0 10 10"
+            className="h-2.5 w-2.5 text-slate-400/75 transition group-hover:text-indigo-500"
+            aria-hidden="true"
+          >
+            <path
+              d="M1 7L7 1M1 3.5L3.5 1"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+        <div
+          onPointerDown={(e) => handleResizePointerDown('tr', e)}
+          onDoubleClick={resetChatSize}
+          title="Burchakdan tortib o'lchamni o'zgartirish"
+          className="absolute right-0 top-0 z-20 h-4 w-4 cursor-nesw-resize touch-none"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown('bl', e)}
+          onDoubleClick={resetChatSize}
+          title="Burchakdan tortib o'lchamni o'zgartirish"
+          className="absolute bottom-0 left-0 z-20 h-4 w-4 cursor-nesw-resize touch-none"
+        />
         {/* Draggable Phone Chat Header */}
         <div
           onPointerDown={handleHeaderPointerDown}
@@ -479,7 +677,7 @@ export function AiChatDrawer({
         )}
 
         {/* Input Footer */}
-        <div className="shrink-0 border-t border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="shrink-0 border-t border-slate-200 bg-white p-2.5 pb-3.5 pr-3.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-end gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 focus-within:border-indigo-400 focus-within:bg-white dark:border-slate-700 dark:bg-slate-800/70 dark:focus-within:bg-slate-900">
             <textarea
               ref={inputRef}
@@ -501,6 +699,27 @@ export function AiChatDrawer({
               <Send className="h-3.5 w-3.5" />
             </button>
           </div>
+        </div>
+
+        {/* Classic Bottom-Right Diagonal Resize Grip */}
+        <div
+          onPointerDown={(e) => handleResizePointerDown('br', e)}
+          onDoubleClick={resetChatSize}
+          title="Burchakdan tortib kattalashtirish/kichraytirish (2x bosish: asl o'lcham)"
+          className="group absolute bottom-0.5 right-0.5 z-20 flex h-5 w-5 cursor-nwse-resize touch-none items-end justify-end p-1"
+        >
+          <svg
+            viewBox="0 0 10 10"
+            className="h-2.5 w-2.5 text-slate-400 transition group-hover:text-indigo-500"
+            aria-hidden="true"
+          >
+            <path
+              d="M9 3L3 9M9 6.5L6.5 9"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
         </div>
       </section>
     </div>
